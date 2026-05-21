@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>6반 CIP 출석 관리 시스템 - 고대비 색상 및 메모장 확대 버전</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --active-color: #2ecc71;
+            --absent-color: #e74c3c;
+            --swap-color: #f39c12;
+            --bg-color: #f1f3f5;
+            --card-bg: #ffffff;
+            --grid-rows: 6;
+            --grid-cols: 6;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 6px; 
+            color: #333;
+            overflow: hidden; 
+            height: 100vh;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 6px;
+            height: 72vh; 
+            min-height: 450px;
+            overflow: hidden;
+        }
+
+        .panel-card {
+            background: var(--card-bg);
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 8px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .board-title {
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #34495e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .seating-area-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            gap: 4px;
+        }
+
+        .seating-middle-row {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+            gap: 4px;
+            overflow: hidden;
+        }
+
+        .side-guide-text {
+            writing-mode: vertical-lr;
+            text-orientation: upright;
+            background: #e9ecef;
+            color: #495057;
+            font-size: 0.75rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 4px;
+            padding: 0 4px;
+            border-radius: 3px;
+            border: 1px solid #dee2e6;
+        }
+
+        .seating-chart {
+            display: grid;
+            grid-template-columns: repeat(var(--grid-cols), 1fr);
+            grid-template-rows: repeat(var(--grid-rows), 1fr); 
+            gap: 4px;
+            flex: 1;
+        }
+
+        .bottom-blackboard-guide {
+            background: #2b3e2a;
+            color: #ffffff;
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            padding: 4px 0;
+            border-radius: 3px;
+            letter-spacing: 12px;
+            box-shadow: inset 0 0 4px rgba(0,0,0,0.3);
+            border: 1px solid #1a261a;
+        }
+
+        .seat {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            padding: 0 6px; 
+            box-sizing: border-box;
+            overflow: hidden;
+            height: 100%; 
+        }
+
+        .seat:hover {
+            background: #e1f5fe;
+            border-color: var(--primary-color);
+        }
+
+        .seat .left-box {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .seat .s-num {
+            font-size: 0.72rem;
+            color: #888;
+            font-weight: bold;
+        }
+
+        .seat .s-name {
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .seat .s-status {
+            font-size: 0.72rem;
+            padding: 2px 5px;
+            border-radius: 3px;
+            background: #e9ecef;
+            color: #333;
+            max-width: 70px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: center;
+        }
+
+        /* 🎨 원색 계열 고대비(High-Contrast) 색상 클래스 정의 */
+        .color-set-yellow { background: #fff3bf !important; border: 2px solid #f59f00 !important; }
+        .color-set-yellow .s-status { background: #f59f00 !important; color: #000000 !important; font-weight: bold; }
+
+        .color-set-teal { background: #c5f6fa !important; border: 2px solid #0b7285 !important; }
+        .color-set-teal .s-status { background: #0b7285 !important; color: #ffffff !important; font-weight: bold; }
+
+        .color-set-red { background: #ffc9c9 !important; border: 2px solid #fa5252 !important; }
+        .color-set-red .s-status { background: #fa5252 !important; color: #ffffff !important; font-weight: bold; }
+
+        .color-set-purple { background: #e5dbff !important; border: 2px solid #7950f2 !important; }
+        .color-set-purple .s-status { background: #7950f2 !important; color: #ffffff !important; font-weight: bold; }
+
+        .color-set-green { background: #d8f5a2 !important; border: 2px solid #5c940d !important; }
+        .color-set-green .s-status { background: #5c940d !important; color: #ffffff !important; font-weight: bold; }
+
+        .color-set-blue { background: #c5e3f6 !important; border: 2px solid #1c7ed6 !important; }
+        .color-set-blue .s-status { background: #1c7ed6 !important; color: #ffffff !important; font-weight: bold; }
+
+        .color-set-orange { background: #ffe8cc !important; border: 2px solid #fd7e14 !important; }
+        .color-set-orange .s-status { background: #fd7e14 !important; color: #ffffff !important; font-weight: bold; }
+
+        .color-set-pink { background: #ffdeeb !important; border: 2px solid #e64980 !important; }
+        .color-set-pink .s-status { background: #e64980 !important; color: #ffffff !important; font-weight: bold; }
+
+        .color-set-indigo { background: #dbe4ff !important; border: 2px solid #364fc7 !important; }
+        .color-set-indigo .s-status { background: #364fc7 !important; color: #ffffff !important; font-weight: bold; }
+
+        .color-set-dark { background: #e9ecef !important; border: 2px solid #343a40 !important; }
+        .color-set-dark .s-status { background: #343a40 !important; color: #ffffff !important; font-weight: bold; }
+
+        /* 범례용 고대비 스타일 매핑 */
+        .chip-preview-yellow { background: #fff3bf; border: 2px solid #f59f00; color: #000; }
+        .chip-preview-teal { background: #c5f6fa; border: 2px solid #0b7285; color: #0b7285; }
+        .chip-preview-red { background: #ffc9c9; border: 2px solid #fa5252; color: #c92a2a; }
+        .chip-preview-purple { background: #e5dbff; border: 2px solid #7950f2; color: #5f3dc4; }
+        .chip-preview-green { background: #d8f5a2; border: 2px solid #5c940d; color: #5c940d; }
+        .chip-preview-blue { background: #c5e3f6; border: 2px solid #1c7ed6; color: #1864ab; }
+        .chip-preview-orange { background: #ffe8cc; border: 2px solid #fd7e14; color: #d9480f; }
+        .chip-preview-pink { background: #ffdeeb; border: 2px solid #e64980; color: #a61e4d; }
+        .chip-preview-indigo { background: #dbe4ff; border: 2px solid #364fc7; color: #1c7ed6; }
+        .chip-preview-dark { background: #e9ecef; border: 2px solid #343a40; color: #212529; }
+
+        .edit-layout-active .seat {
+            border: 1px dashed var(--swap-color) !important;
+            background: #fffdf9 !important;
+        }
+
+        .header-btn-group {
+            display: flex;
+            gap: 4px;
+        }
+
+        .btn-header {
+            background: #f1f3f5;
+            border: 1px solid #ced4da;
+            padding: 2px 6px;
+            font-size: 0.68rem;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+        .btn-header.active {
+            background: var(--swap-color);
+            color: white;
+            border-color: var(--swap-color);
+        }
+
+        .right-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #edf2f7;
+            padding-bottom: 2px;
+            margin-bottom: 4px;
+        }
+
+        .right-panel-header h2 {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #2c3e50;
+        }
+
+        .absent-list-outer {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow: hidden;
+        }
+
+        .absent-list-section {
+            background: #fdfdfd;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            padding: 4px;
+            flex: 1; 
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .absent-section-title-zone {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2px;
+        }
+
+        .absent-list-section h4 {
+            margin: 0;
+            color: #4a5568;
+            font-size: 0.75rem;
+            border-left: 3px solid var(--primary-color);
+            padding-left: 4px;
+        }
+
+        .count-badge {
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: var(--absent-color);
+            background: #fff5f5;
+            padding: 1px 5px;
+            border-radius: 10px;
+            border: 1px solid #fed7d7;
+        }
+
+        .absent-item-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap; 
+            align-content: flex-start;
+            gap: 4px; 
+            overflow-y: auto;
+        }
+
+        .absent-item {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 5px;
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+            border-left: 3px solid var(--absent-color);
+            border-radius: 3px;
+            font-size: 0.72rem;
+            box-sizing: border-box;
+            white-space: nowrap;
+        }
+
+        .bottom-timeline-bar {
+            background: var(--card-bg);
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 4px 12px;
+            display: flex;
+            align-items: center;
+            box-sizing: border-box;
+            height: 34px;
+            gap: 14px;
+        }
+
+        .bottom-clock-zone {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            font-family: monospace;
+            white-space: nowrap;
+        }
+
+        .bottom-status-text {
+            font-size: 0.78rem;
+            font-weight: bold;
+            color: #2c3e50;
+            white-space: nowrap;
+        }
+
+        .bottom-status-text .time-range {
+            font-size: 0.7rem;
+            color: #666;
+            font-weight: normal;
+            margin-left: 4px;
+        }
+
+        .bottom-gauge-container {
+            flex: 1; 
+            background: #e9ecef;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #dee2e6;
+        }
+
+        .bottom-gauge-core {
+            background: var(--active-color);
+            height: 100%;
+            width: 0%;
+            transition: width 1s linear;
+        }
+
+        .teacher-memo-layout-container {
+            height: 12vh; /* 메모장 식별을 위해 세로 영역 소폭 확장 */
+            min-height: 80px;
+            display: grid;
+            grid-template-columns: 2.2fr 0.8fr; 
+            gap: 6px;
+        }
+
+        /* 📝 글씨 크기 2.5배 확대 및 두껍게 강조 처리 완료 */
+        .memo-textarea {
+            width: 100%;
+            height: 100%;
+            border: 2px solid #bbb;
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 2.0rem; 
+            font-weight: bold; 
+            line-height: 1.4;
+            resize: none;
+            box-sizing: border-box;
+            font-family: inherit;
+            background-color: #fffde7; 
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.08);
+        }
+
+        .color-guide-side-panel {
+            background: var(--card-bg);
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 4px 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 3px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .color-guide-title {
+            font-size: 0.68rem;
+            font-weight: bold;
+            color: #7f8c8d;
+            border-bottom: 1px solid #f1f3f5;
+            padding-bottom: 1px;
+            margin-bottom: 1px;
+        }
+
+        .color-row-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .color-indicator-chip {
+            font-size: 0.72rem;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        /* 모달 공통 스타일 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            width: 95%;
+            max-width: 360px;
+        }
+
+        .modal-tabs {
+            display: flex;
+            gap: 2px;
+            margin: 5px 0;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .m-tab-btn {
+            flex: 1;
+            padding: 4px;
+            border: 1px solid #dee2e6;
+            border-bottom: none;
+            background: #f8f9fa;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.72rem;
+        }
+
+        .m-tab-btn.active {
+            background: white;
+            color: var(--primary-color);
+            border-top: 2px solid var(--primary-color);
+            border-bottom: 2px solid white;
+        }
+
+        .modal-tab-body { display: none; }
+        .modal-tab-body.active { display: block; }
+
+        .period-row-box {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 4px;
+            margin-bottom: 3px;
+        }
+
+        .period-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .period-header strong {
+            font-size: 0.78rem;
+            width: 55px;
+        }
+
+        .toggle-btn {
+            padding: 2px 8px;
+            border: 1px solid #ced4da;
+            background: white;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.68rem;
+        }
+
+        .toggle-btn.active-absent {
+            background: var(--absent-color);
+            color: white;
+            border-color: var(--absent-color);
+        }
+
+        .reason-selector-zone {
+            display: none;
+            margin-top: 3px;
+            padding-left: 65px;
+        }
+
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 3px;
+            border: 1px solid #ced4da;
+            border-radius: 3px;
+            font-size: 0.68rem;
+            box-sizing: border-box;
+        }
+
+        .weekly-dashboard-zone {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 5px 0;
+        }
+
+        .weekly-instruction-text {
+            font-size: 0.7rem;
+            color: #666;
+            margin-bottom: 2px;
+        }
+
+        .day-grid-box {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+        }
+
+        .day-enter-btn {
+            padding: 10px 0;
+            border: 1px solid #ced4da;
+            background: #f8f9fa;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .day-enter-btn:hover {
+            background: #e1f5fe;
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .weekly-subpage-zone { display: none; }
+
+        .weekly-subpage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #edf2f7;
+            padding: 4px 6px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+        }
+
+        .weekly-back-btn {
+            background: #34495e;
+            color: white;
+            border: none;
+            padding: 2px 6px;
+            font-size: 0.68rem;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .weekly-subpage-title {
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: #2d3748;
+        }
+
+        .modal-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 4px;
+            margin-top: 5px;
+            border-top: 1px solid #edf2f7;
+            padding-top: 4px;
+        }
+
+        .btn {
+            padding: 3px 8px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.72rem;
+        }
+        .btn-primary { background: #333; color: white; }
+        .btn-secondary { background: #dee2e6; color: #333; }
+
+        .layout-setting-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 8px 0;
+        }
+
+        .reason-manager-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin: 6px 0;
+        }
+        .reason-list-box {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 140px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            padding: 4px;
+            border-radius: 4px;
+        }
+        .reason-chip {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 4px 8px;
+            font-size: 0.72rem;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .reason-chip .remove-btn {
+            cursor: pointer;
+            color: #ff6b6b;
+            font-weight: bold;
+            font-size: 0.85rem;
+            margin-left: 8px;
+        }
+        .color-selector-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+            margin: 4px 0;
+        }
+        .color-dot-opt {
+            height: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            box-sizing: border-box;
+        }
+        .color-dot-opt.selected {
+            border-color: #000000 !important;
+            box-shadow: 0 0 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    
+    <div class="panel-card" id="seating-card-panel">
+        <div class="board-title">
+            <span id="main-layout-title">6반 CIP 교실 좌석 배치도 (6x6)</span>
+            <div class="header-btn-group">
+                <button class="btn-header" id="btn-layout-mode" onclick="openLayoutSettingModal()">⚙️ 자리 배치 설정</button>
+            </div>
+        </div>
+        <div class="seating-area-wrapper">
+            <div class="seating-middle-row">
+                <div class="side-guide-text">복도</div>
+                <div class="seating-chart" id="seating-chart"></div>
+                <div class="side-guide-text">창문</div>
+            </div>
+            <div class="bottom-blackboard-guide">[ 칠 판 ]</div>
+        </div>
+    </div>
+
+    <div class="panel-card">
+        <div class="right-panel-header">
+            <h2>금일 불참자 현황판</h2>
+            <button class="btn-header" onclick="openReasonModal()">⚙️ 사유 설정</button>
+        </div>
+        <div class="absent-list-outer">
+            <div class="absent-list-section">
+                <div class="absent-section-title-zone">
+                    <h4>CIP 1차 불참</h4>
+                    <span class="count-badge" id="count-cip1">0명</span>
+                </div>
+                <div class="absent-item-wrapper" id="list-cip1"></div>
+            </div>
+            <div class="absent-list-section">
+                <div class="absent-section-title-zone">
+                    <h4>CIP 2차 불참</h4>
+                    <span class="count-badge" id="count-cip2">0명</span>
+                </div>
+                <div class="absent-item-wrapper" id="list-cip2"></div>
+            </div>
+            <div class="absent-list-section">
+                <div class="absent-section-title-zone">
+                    <h4>CIP 3차 불참</h4>
+                    <span class="count-badge" id="count-cip3">0명</span>
+                </div>
+                <div class="absent-item-wrapper" id="list-cip3"></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="bottom-timeline-bar">
+    <div id="digital-clock" class="bottom-clock-zone">00:00:00 (월)</div>
+    <div class="bottom-status-text">
+        <span id="live-period-title">CIP 운영 외 시간</span>
+        <span id="live-period-time" class="time-range">-:- ~ -:-</span>
+    </div>
+    <div class="bottom-gauge-container">
+        <div id="live-gauge-fill" class="bottom-gauge-core"></div>
+    </div>
+</div>
+
+<div class="teacher-memo-layout-container">
+    <div>
+        <textarea id="teacher-live-memo" class="memo-textarea" placeholder="📝 학급 알림장 및 메모를 입력하세요. (자동 저장)"></textarea>
+    </div>
+    <div class="color-guide-side-panel">
+        <div class="color-guide-title">🎨 사유별 색상 가이드</div>
+        <div class="color-row-grid" id="live-color-guide-container"></div>
+    </div>
+</div>
+
+<div class="modal" id="action-modal">
+    <div class="modal-content">
+        <h3 id="modal-student-title" style="margin:0 0 3px 0; color:#2c3e50; font-size:0.8rem;">학생이름 (번호)</h3>
+        
+        <div class="modal-tabs">
+            <button class="m-tab-btn active" id="tab-btn-today" onclick="switchModalTab('today')">금일 변동 예약</button>
+            <button class="m-tab-btn" id="tab-btn-weekly" onclick="switchModalTab('weekly')">주간 고정 불참</button>
+        </div>
+
+        <div id="m-tab-today" class="modal-tab-body active">
+            <div id="today-period-container"></div>
+        </div>
+
+        <div id="m-tab-weekly" class="modal-tab-body">
+            <div class="weekly-dashboard-zone" id="weekly-main-menu">
+                <div class="weekly-instruction-text">고정 불참을 설정하거나 수정할 요일을 선택하세요:</div>
+                <div class="day-grid-box">
+                    <button class="day-enter-btn" onclick="enterWeeklyDayPage(1)">월</button>
+                    <button class="day-enter-btn" onclick="enterWeeklyDayPage(2)">화</button>
+                    <button class="day-enter-btn" onclick="enterWeeklyDayPage(3)">수</button>
+                    <button class="day-enter-btn" onclick="enterWeeklyDayPage(4)">목</button>
+                    <button class="day-enter-btn" onclick="enterWeeklyDayPage(5)">금</button>
+                </div>
+            </div>
+            <div class="weekly-subpage-zone" id="weekly-subpage-area">
+                <div class="weekly-subpage-header">
+                    <button class="weekly-back-btn" onclick="exitWeeklyDayPage()">◀ 뒤로가기</button>
+                    <span class="weekly-subpage-title" id="weekly-subpage-day-label">월요일 고정 불참 설정</span>
+                </div>
+                <div id="weekly-dynamic-inputs"></div>
+            </div>
+        </div>
+
+        <div class="modal-btns">
+            <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+            <button class="btn btn-primary" onclick="submitForm()">저장 및 적용</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="layout-modal">
+    <div class="modal-content">
+        <h3 style="margin:0 0 5px 0; color:#2c3e50; font-size:0.8rem;">⚙️ 자리 배치 및 N×M 비율 조정</h3>
+        <div class="layout-setting-grid">
+            <div>
+                <label style="font-size:0.68rem; font-weight:bold;">세로 줄 개수 (행)</label>
+                <input type="number" id="input-rows" min="1" max="10" value="6">
+            </div>
+            <div>
+                <label style="font-size:0.68rem; font-weight:bold;">가로 칸 개수 (열)</label>
+                <input type="number" id="input-cols" min="1" max="10" value="6">
+            </div>
+        </div>
+        <div style="margin-top:8px; border-top:1px dashed #dee2e6; padding-top:6px;">
+            <button class="btn btn-primary" style="width:100%; background:#f39c12; font-weight:bold; margin-bottom:4px;" onclick="toggleLayoutEditMode()">🛠️ 배치도 직접 편집 시작/종료</button>
+            <p id="edit-mode-indicator" style="font-size:0.65rem; color:#e67e22; text-align:center; margin:2px 0; display:none; font-weight:bold;">※ 현재 배치 편집모드 활성화 중! 배치도 칸을 눌러 변경하세요.</p>
+        </div>
+        <div class="modal-btns" style="margin-top:10px;">
+            <button class="btn btn-secondary" onclick="closeLayoutSettingModal()">닫기 및 적용</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="reason-modal">
+    <div class="modal-content">
+        <h3 style="margin:0 0 3px 0; color:#2c3e50; font-size:0.8rem;">불참 사유 및 고유 색상 설정</h3>
+        <div class="reason-manager-layout">
+            <div class="reason-list-box" id="managed-reason-list"></div>
+            
+            <div style="border-top:1px solid #edf2f7; padding-top:4px;">
+                <input type="text" id="new-reason-input" placeholder="새 사유 입력 (예: 동아리 방과후)">
+                <div style="font-size:0.65rem; font-weight:bold; color:#555; margin-top:4px;">🎨 사유 고유 색상 선택:</div>
+                <div class="color-selector-preview-grid" id="color-selector-preview-grid"></div>
+                <button class="btn btn-primary" style="width:100%; font-size:0.72rem; font-weight:bold; margin-top:4px; background-color:var(--primary-color);" onclick="addNewReasonItem()">사유 추가하기</button>
+            </div>
+        </div>
+        <div class="modal-btns"><button class="btn btn-secondary" onclick="closeReasonModal()">닫기</button></div>
+    </div>
+</div>
+
+<script>
+    const studentNames = [
+        "강병현", "강태민", "고선우", "김대윤", "김동윤",
+        "김동준", "김동후", "김민건", "김민준", "김영대",
+        "김윤우", "노지율", "박준이", "배준용", "백민준",
+        "손서준", "윤지석", "이동현", "이상준", "이수혁",
+        "이재홍", "임규민", "임성균", "장태민", "정도영",
+        "정예준", "정준철", "조윤호", "조재현", "최진석",
+        "최진욱", "황기조", "황성준", "황시윤", "황진석"
+    ];
+
+    // 시인성이 극대화된 원색 계열 고대비 프리셋
+    const colorPresets = [
+        { key: 'teal', name: '청록' },
+        { key: 'blue', name: '파랑' },
+        { key: 'yellow', name: '노랑' },
+        { key: 'purple', name: '보라' },
+        { key: 'pink', name: '분홍' },
+        { key: 'indigo', name: '남색' },
+        { key: 'red', name: '빨강' },
+        { key: 'green', name: '연두' },
+        { key: 'orange', name: '주황' },
+        { key: 'dark', name: '어두운회색' }
+    ];
+    let selectedColorKey = 'teal';
+
+    // 기본 사유와 색상 매핑
+    let customReasons = [
+        { text: '동아리', color: 'teal' },
+        { text: '동아리 방과후', color: 'blue' },
+        { text: '학원', color: 'yellow' },
+        { text: '조퇴', color: 'purple' },
+        { text: '화장실', color: 'pink' },
+        { text: '멘토링', color: 'indigo' },
+        { text: '프로젝트실', color: 'red' }
+    ];
+
+    let currentSystemDateStr = new Date().toDateString();
+    let studentData = {};
+    let selectedStudentNum = null;
+    let activeModalTab = 'today';
+    let selectedWeeklyDay = null; 
+
+    let gridRows = 6;
+    let gridCols = 6;
+    let seatLayoutOrder = []; 
+    let isLayoutEditMode = false;
+
+    let todayToggleState = { cip1: false, cip2: false, cip3: false };
+    let weeklyToggleState = { cip1: false, cip2: false, cip3: false };
+
+    const classPhotoLayout = [
+        0,  27, 22, 19, 4,  5,
+        17, 32, 15, 7,  35, 14,
+        20, 16, 2,  29, 25, 24,
+        26, 12, 10, 13, 18, 23,
+        28, 1,  6,  33, 21, 31,
+        9,  3,  30, 8,  34, 11
+    ];
+
+    function initData() {
+        const savedData = localStorage.getItem('cip_tv_v6_data');
+        if (savedData) {
+            studentData = JSON.parse(savedData);
+        }
+
+        studentNames.forEach((name, index) => {
+            const sNum = index + 1;
+            if (!studentData[sNum]) {
+                studentData[sNum] = { num: sNum, name: name, weekly: { 1: {}, 2: {}, 3: {}, 4: {}, 5: {} }, today: { cip1: null, cip2: null, cip3: null } };
+            }
+        });
+
+        if(localStorage.getItem('cip_grid_rows')) gridRows = Number(localStorage.getItem('cip_grid_rows'));
+        if(localStorage.getItem('cip_grid_cols')) gridCols = Number(localStorage.getItem('cip_grid_cols'));
+        
+        applyGridCSSVariables();
+
+        const savedLayout = localStorage.getItem('cip_seat_layout_order');
+        if (savedLayout) {
+            seatLayoutOrder = JSON.parse(savedLayout);
+            adjustLayoutArraySize();
+        } else {
+            seatLayoutOrder = [...classPhotoLayout];
+            saveLayoutToStorage();
+        }
+
+        const savedReasons = localStorage.getItem('cip_custom_reasons_v2');
+        if(savedReasons) {
+            customReasons = JSON.parse(savedReasons);
+        } else {
+            localStorage.setItem('cip_custom_reasons_v2', JSON.stringify(customReasons));
+        }
+
+        const savedMemo = localStorage.getItem('cip_teacher_live_memo');
+        if(savedMemo) document.getElementById('teacher-live-memo').value = savedMemo;
+
+        const lastDate = localStorage.getItem('cip_tv_v6_date');
+        if (lastDate !== currentSystemDateStr) {
+            for (let sNum in studentData) { studentData[sNum].today = { cip1: null, cip2: null, cip3: null }; }
+            localStorage.setItem('cip_tv_v6_date', currentSystemDateStr);
+            saveToStorage();
+        }
+        renderLiveColorGuide();
+    }
+
+    function renderLiveColorGuide() {
+        const container = document.getElementById('live-color-guide-container');
+        container.innerHTML = '';
+        customReasons.forEach(r => {
+            const span = document.createElement('span');
+            span.className = `color-indicator-chip chip-preview-${r.color}`;
+            span.textContent = r.text;
+            container.appendChild(span);
+        });
+    }
+
+    function applyGridCSSVariables() {
+        document.documentElement.style.setProperty('--grid-rows', gridRows);
+        document.documentElement.style.setProperty('--grid-cols', gridCols);
+        document.getElementById('main-layout-title').textContent = `6반 CIP 교실 좌석 배치도 (${gridRows}x${gridCols})`;
+    }
+
+    function adjustLayoutArraySize() {
+        const totalCells = gridRows * gridCols;
+        if(seatLayoutOrder.length < totalCells) {
+            while(seatLayoutOrder.length < totalCells) seatLayoutOrder.push(0);
+        } else if(seatLayoutOrder.length > totalCells) {
+            seatLayoutOrder = seatLayoutOrder.slice(0, totalCells);
+        }
+        saveLayoutToStorage();
+    }
+
+    function saveToStorage() { localStorage.setItem('cip_tv_v6_data', JSON.stringify(studentData)); }
+    function saveLayoutToStorage() { localStorage.setItem('cip_seat_layout_order', JSON.stringify(seatLayoutOrder)); }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        initData();
+        buildTodayPeriodHTML(); 
+        renderSeatingChart();
+        buildColorSelectorGrid();
+        setInterval(updateSystemState, 1000);
+        updateSystemState();
+
+        document.getElementById('input-rows').addEventListener('input', updateGridDimensions);
+        document.getElementById('input-cols').addEventListener('input', updateGridDimensions);
+        
+        document.getElementById('teacher-live-memo').addEventListener('input', function(e) {
+            localStorage.setItem('cip_teacher_live_memo', e.target.value);
+        });
+    });
+
+    function updateGridDimensions() {
+        let r = parseInt(document.getElementById('input-rows').value) || 6;
+        let c = parseInt(document.getElementById('input-cols').value) || 6;
+        gridRows = r; gridCols = c;
+        localStorage.setItem('cip_grid_rows', r);
+        localStorage.setItem('cip_grid_cols', c);
+        applyGridCSSVariables();
+        adjustLayoutArraySize();
+        renderSeatingChart();
+    }
+
+    function openLayoutSettingModal() {
+        document.getElementById('input-rows').value = gridRows;
+        document.getElementById('input-cols').value = gridCols;
+        document.getElementById('layout-modal').style.display = 'flex';
+    }
+    function closeLayoutSettingModal() {
+        if(isLayoutEditMode) toggleLayoutEditMode();
+        document.getElementById('layout-modal').style.display = 'none';
+    }
+
+    function toggleLayoutEditMode() {
+        isLayoutEditMode = !isLayoutEditMode;
+        const panel = document.getElementById('seating-card-panel');
+        const indicator = document.getElementById('edit-mode-indicator');
+        const headerBtn = document.getElementById('btn-layout-mode');
+
+        if(isLayoutEditMode) {
+            panel.classList.add('edit-layout-active');
+            indicator.style.display = 'block';
+            headerBtn.classList.add('active');
+            headerBtn.textContent = '⚠️ 배치 편집 중...';
+        } else {
+            panel.classList.remove('edit-layout-active');
+            indicator.style.display = 'none';
+            headerBtn.classList.remove('active');
+            headerBtn.textContent = '⚙️ 자리 배치 설정';
+        }
+        renderSeatingChart();
+    }
+
+    function getReasonColorClass(reasonText) {
+        if(!reasonText || reasonText === '참여') return '';
+        const found = customReasons.find(r => r.text === reasonText);
+        if (found) {
+            return `color-set-${found.color}`;
+        }
+        return 'color-set-dark'; 
+    }
+
+    function renderSeatingChart() {
+        const chartContainer = document.getElementById('seating-chart');
+        chartContainer.innerHTML = '';
+        const now = new Date();
+        const currentDay = now.getDay();
+
+        let activePeriod = 'cip1';
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+        if(currentMinutes >= 1120 && currentMinutes < 1200) activePeriod = 'cip2';
+        if(currentMinutes >= 1200 && currentMinutes < 1260) activePeriod = 'cip3';
+
+        seatLayoutOrder.forEach((sNum, cellIndex) => {
+            const seatDiv = document.createElement('div');
+            seatDiv.className = 'seat';
+
+            if (isLayoutEditMode) {
+                let optionsHtml = `<option value="0" ${sNum===0?'selected':''}>[빈자리]</option>`;
+                for(let i=1; i<=35; i++) {
+                    optionsHtml += `<option value="${i}" ${sNum===i?'selected':''}>${i}번 ${studentData[i].name}</option>`;
+                }
+                seatDiv.innerHTML = `
+                    <div style="width:100%; display:flex; flex-direction:column; justify-content:center; gap:1px;">
+                        <span style="font-size:0.58rem; color:#f39c12; font-weight:bold; text-align:center;">자리 ${cellIndex+1}</span>
+                        <select style="font-size:0.65rem; padding:1px;" onchange="changeSeatAssign(${cellIndex}, this.value)">
+                            ${optionsHtml}
+                        </select>
+                    </div>
+                `;
+                chartContainer.appendChild(seatDiv);
+                return;
+            }
+
+            if (sNum === 0) {
+                seatDiv.style.background = '#edf2f7';
+                seatDiv.style.border = '1px dashed #cbd5e0';
+                seatDiv.innerHTML = `<span style="color:#a0aec0; font-size:0.65rem; margin:auto;">빈자리</span>`;
+                chartContainer.appendChild(seatDiv);
+                return;
+            }
+
+            const student = studentData[sNum];
+            const statusInfo = getStudentStatus(sNum, currentDay, activePeriod);
+            let badgeText = "참여";
+
+            if (statusInfo.isAbsent) {
+                badgeText = statusInfo.reason;
+                const colorClass = getReasonColorClass(badgeText);
+                if(colorClass) seatDiv.classList.add(colorClass);
+            }
+
+            seatDiv.innerHTML = `
+                <div class="left-box">
+                    <span class="s-num">${sNum}</span>
+                    <span class="s-name">${student.name}</span>
+                </div>
+                <div class="s-status" title="${badgeText}">${badgeText}</div>
+            `;
+
+            seatDiv.onclick = () => openActionModal(sNum);
+            chartContainer.appendChild(seatDiv);
+        });
+    }
+
+    function changeSeatAssign(cellIndex, newSelectValue) {
+        const targetNum = parseInt(newSelectValue);
+        if(targetNum !== 0) {
+            const existingIndex = seatLayoutOrder.indexOf(targetNum);
+            if(existingIndex !== -1 && existingIndex !== cellIndex) {
+                seatLayoutOrder[existingIndex] = 0;
+            }
+        }
+        seatLayoutOrder[cellIndex] = targetNum;
+        saveLayoutToStorage();
+        renderSeatingChart();
+    }
+
+    function buildTodayPeriodHTML() {
+        const container = document.getElementById('today-period-container');
+        container.innerHTML = '';
+        ['1차', '2차', '3차'].forEach((title, idx) => {
+            const pId = `cip${idx+1}`;
+            const row = document.createElement('div');
+            row.className = 'period-row-box';
+            row.innerHTML = `
+                <div class="period-header"><strong>CIP ${title}</strong><button class="toggle-btn" id="btn-t-${pId}" onclick="toggleTodayAbsent('${pId}')">불참</button></div>
+                <div class="reason-selector-zone" id="reason-t-${pId}">
+                    <select id="sel-t-${pId}" onchange="toggleCustom('sel-t-${pId}', 'cust-t-${pId}')">
+                        ${customReasons.map(r => `<option value="${r.text}">${r.text}</option>`).join('')}
+                        <option value="기타">기타 (직접 입력)</option>
+                    </select>
+                    <input type="text" id="cust-t-${pId}" placeholder="사유 입력" style="display:none; margin-top:2px;">
+                </div>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    function buildWeeklyPeriodDynamicHTML() {
+        const container = document.getElementById('weekly-dynamic-inputs');
+        container.innerHTML = '';
+        ['1차', '2차', '3차'].forEach((title, idx) => {
+            const pId = `cip${idx+1}`;
+            const row = document.createElement('div');
+            row.className = 'period-row-box';
+            row.innerHTML = `
+                <div class="period-header"><strong>CIP ${title}</strong><button class="toggle-btn" id="btn-w-${pId}" onclick="toggleWeeklyAbsent('${pId}')">불참</button></div>
+                <div class="reason-selector-zone" id="reason-w-${pId}">
+                    <select id="sel-w-${pId}" onchange="toggleCustom('sel-w-${pId}', 'cust-w-${pId}')">
+                        ${customReasons.map(r => `<option value="${r.text}">${r.text}</option>`).join('')}
+                        <option value="기타">기타 (직접 입력)</option>
+                    </select>
+                    <input type="text" id="cust-w-${pId}" placeholder="사유 입력" style="display:none; margin-top:2px;">
+                </div>
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    function enterWeeklyDayPage(dayNum) {
+        selectedWeeklyDay = dayNum;
+        const dayNames = {1:'월요일', 2:'화요일', 3:'수요일', 4:'목요일', 5:'금요일'};
+        document.getElementById('weekly-subpage-day-label').textContent = `${dayNames[dayNum]} 고정 불참 설정`;
+        buildWeeklyPeriodDynamicHTML();
+        
+        const student = studentData[selectedStudentNum];
+        const weeklyDataForDay = student.weekly[dayNum] || {};
+        weeklyToggleState = { cip1: false, cip2: false, cip3: false };
+
+        ['cip1', 'cip2', 'cip3'].forEach(pId => {
+            if (weeklyDataForDay[pId]) {
+                weeklyToggleState[pId] = true;
+                const btn = document.getElementById(`btn-w-${pId}`);
+                const reasonZone = document.getElementById(`reason-w-${pId}`);
+                btn.classList.add('active-absent');
+                reasonZone.style.display = 'block';
+
+                const savedReason = weeklyDataForDay[pId];
+                const selectEl = document.getElementById(`sel-w-${pId}`);
+                const customEl = document.getElementById(`cust-w-${pId}`);
+
+                const isStandard = customReasons.some(r => r.text === savedReason);
+                if (isStandard) selectEl.value = savedReason;
+                else { selectEl.value = '기타'; customEl.value = savedReason; customEl.style.display = 'block'; }
+            }
+        });
+        document.getElementById('weekly-main-menu').style.display = 'none';
+        document.getElementById('weekly-subpage-area').style.display = 'block';
+    }
+
+    function exitWeeklyDayPage() {
+        selectedWeeklyDay = null;
+        document.getElementById('weekly-subpage-area').style.display = 'none';
+        document.getElementById('weekly-main-menu').style.display = 'flex';
+    }
+
+    const schedule = [
+        { name: 'CIP 1차 진행 중', id: 'cip1', start: '16:50', end: '17:40' },
+        { name: '석식 시간', id: 'dinner', start: '17:40', end: '18:40' },
+        { name: 'CIP 2차 진행 중', id: 'cip2', start: '18:40', end: '20:00' },
+        { name: 'CIP 3차 진행 중', id: 'cip3', start: '20:00', end: '21:00' }
+    ];
+
+    function updateSystemState() {
+        const now = new Date();
+        if (now.toDateString() !== currentSystemDateStr) {
+            currentSystemDateStr = now.toDateString();
+            initData();
+            renderSeatingChart();
+        }
+
+        const weekDays = ['일', '월', '화', '수', '목', '금', '토'];
+        document.getElementById('digital-clock').textContent = `${now.toTimeString().split(' ')[0]} (${weekDays[now.getDay()]})`;
+
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+        let currentPeriod = null;
+        
+        schedule.forEach(p => {
+            const [sH, sM] = p.start.split(':').map(Number);
+            const [eH, eM] = p.end.split(':').map(Number);
+            if (currentMinutes >= (sH * 60 + sM) && currentMinutes < (eH * 60 + eM)) currentPeriod = p;
+        });
+
+        const titleEl = document.getElementById('live-period-title');
+        const timeEl = document.getElementById('live-period-time');
+        const gaugeEl = document.getElementById('live-gauge-fill');
+
+        if (currentPeriod) {
+            titleEl.textContent = currentPeriod.name;
+            timeEl.textContent = `${currentPeriod.start} ~ ${currentPeriod.end}`;
+            const [sH, sM] = currentPeriod.start.split(':').map(Number);
+            const [eH, eM] = currentPeriod.end.split(':').map(Number);
+            const progress = ((currentMinutes - (sH * 60 + sM)) / ((eH * 60 + eM) - (sH * 60 + sM))) * 100;
+            gaugeEl.style.width = `${progress}%`;
+        } else {
+            titleEl.textContent = "CIP 운영 종료";
+            timeEl.textContent = "-:- ~ -:-";
+            gaugeEl.style.width = '0%';
+        }
+        refreshAbsentLists(now.getDay());
+    }
+
+    function getStudentStatus(sNum, dayOfWeek, periodId) {
+        if(sNum === 0 || periodId === 'dinner') return { isAbsent: false, reason: '' };
+        const student = studentData[sNum];
+        if (student && student.today && student.today[periodId] !== null) return { isAbsent: true, reason: student.today[periodId] };
+        if (student && student.weekly && student.weekly[dayOfWeek] && student.weekly[dayOfWeek][periodId]) return { isAbsent: true, reason: student.weekly[dayOfWeek][periodId] };
+        return { isAbsent: false, reason: '참여' };
+    }
+
+    function refreshAbsentLists(dayOfWeek) {
+        const periods = ['cip1', 'cip2', 'cip3'];
+        periods.forEach(pId => {
+            const listContainer = document.getElementById(`list-${pId}`);
+            const countBadge = document.getElementById(`count-${pId}`);
+            listContainer.innerHTML = '';
+            let count = 0;
+
+            for(let i = 1; i <= 35; i++) {
+                const res = getStudentStatus(i, dayOfWeek, pId);
+                if(res.isAbsent) {
+                    count++;
+                    const div = document.createElement('div');
+                    div.className = 'absent-item';
+                    div.innerHTML = `<strong>${i}번 ${studentData[i].name}</strong> (${res.reason})`;
+                    listContainer.appendChild(div);
+                }
+            }
+            countBadge.textContent = `${count}명`;
+            if(count === 0) listContainer.innerHTML = `<p style='color:#ccc; font-size:0.65rem; margin:2px 0;'>불참자 없음</p>`;
+        });
+    }
+
+    function toggleTodayAbsent(periodId) {
+        const isCurrentlyAbsent = !todayToggleState[periodId];
+        todayToggleState[periodId] = isCurrentlyAbsent;
+        const btn = document.getElementById(`btn-t-${periodId}`);
+        const reasonZone = document.getElementById(`reason-t-${periodId}`);
+        if (isCurrentlyAbsent) { btn.classList.add('active-absent'); reasonZone.style.display = 'block'; }
+        else { btn.classList.remove('active-absent'); reasonZone.style.display = 'none'; }
+    }
+
+    function toggleWeeklyAbsent(periodId) {
+        const isCurrentlyAbsent = !weeklyToggleState[periodId];
+        weeklyToggleState[periodId] = isCurrentlyAbsent;
+        const btn = document.getElementById(`btn-w-${periodId}`);
+        const reasonZone = document.getElementById(`reason-w-${periodId}`);
+        if (isCurrentlyAbsent) { btn.classList.add('active-absent'); reasonZone.style.display = 'block'; }
+        else { btn.classList.remove('active-absent'); reasonZone.style.display = 'none'; }
+    }
+
+    function openActionModal(sNum) {
+        selectedStudentNum = sNum;
+        const student = studentData[sNum];
+        document.getElementById('modal-student-title').textContent = `${sNum}번 ${student.name} - 불참 설정`;
+
+        buildTodayPeriodHTML(); 
+        resetModalFormFields();
+        switchModalTab('today');
+
+        todayToggleState = { cip1: false, cip2: false, cip3: false };
+        ['cip1', 'cip2', 'cip3'].forEach(pId => {
+            if (student.today[pId] !== null) {
+                todayToggleState[pId] = true;
+                const btn = document.getElementById(`btn-t-${pId}`);
+                const reasonZone = document.getElementById(`reason-t-${pId}`);
+                btn.classList.add('active-absent');
+                reasonZone.style.display = 'block';
+
+                const savedReason = student.today[pId];
+                const selectEl = document.getElementById(`sel-t-${pId}`);
+                const customEl = document.getElementById(`cust-t-${pId}`);
+
+                const isStandard = customReasons.some(r => r.text === savedReason);
+                if (isStandard) selectEl.value = savedReason;
+                else { selectEl.value = '기타'; customEl.value = savedReason; customEl.style.display = 'block'; }
+            }
+        });
+        document.getElementById('action-modal').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('action-modal').style.display = 'none'; selectedStudentNum = null; }
+
+    function switchModalTab(tabType) {
+        activeModalTab = tabType;
+        document.getElementById('tab-btn-today').classList.remove('active');
+        document.getElementById('tab-btn-weekly').classList.remove('active');
+        document.getElementById('m-tab-today').classList.remove('active');
+        document.getElementById('m-tab-weekly').classList.remove('active');
+
+        if(tabType === 'today') {
+            document.getElementById('tab-btn-today').classList.add('active');
+            document.getElementById('m-tab-today').classList.add('active');
+        } else {
+            document.getElementById('tab-btn-weekly').classList.add('active');
+            document.getElementById('m-tab-weekly').classList.add('active');
+            exitWeeklyDayPage();
+        }
+    }
+
+    function toggleCustom(selectId, inputId) {
+        const select = document.getElementById(selectId);
+        const input = document.getElementById(inputId);
+        input.style.display = (select.value === '기타') ? 'block' : 'none';
+    }
+
+    function resetModalFormFields() {
+        exitWeeklyDayPage();
+        ['cip1', 'cip2', 'cip3'].forEach(pId => {
+            const btnT = document.getElementById(`btn-t-${pId}`);
+            const reasonZoneT = document.getElementById(`reason-t-${pId}`);
+            if(btnT) btnT.classList.remove('active-absent');
+            if(reasonZoneT) reasonZoneT.style.display = 'none';
+        });
+        todayToggleState = { cip1: false, cip2: false, cip3: false };
+        weeklyToggleState = { cip1: false, cip2: false, cip3: false };
+    }
+
+    function submitForm() {
+        const student = studentData[selectedStudentNum];
+        const periods = ['cip1', 'cip2', 'cip3'];
+
+        if (activeModalTab === 'today') {
+            periods.forEach(pId => {
+                if (todayToggleState[pId]) {
+                    let reason = document.getElementById(`sel-t-${pId}`).value;
+                    if(reason === '기타') reason = document.getElementById(`cust-t-${pId}`).value.trim() || '기타 불참';
+                    student.today[pId] = reason;
+                } else student.today[pId] = null;
+            });
+        } else {
+            if (selectedWeeklyDay === null) { alert('수정할 요일을 선택하여 진입한 뒤 저장해 주세요.'); return; }
+            if (!student.weekly[selectedWeeklyDay]) student.weekly[selectedWeeklyDay] = {};
+
+            periods.forEach(pId => {
+                if (weeklyToggleState[pId]) {
+                    let reason = document.getElementById(`sel-w-${pId}`).value;
+                    if(reason === '기타') reason = document.getElementById(`cust-w-${pId}`).value.trim() || '주간 기타 불참';
+                    student.weekly[selectedWeeklyDay][pId] = reason;
+                } else delete student.weekly[selectedWeeklyDay][pId];
+            });
+        }
+        saveToStorage();
+        closeModal();
+        renderSeatingChart();
+        updateSystemState();
+    }
+
+    function buildColorSelectorGrid() {
+        const grid = document.getElementById('color-selector-preview-grid');
+        grid.innerHTML = '';
+        colorPresets.forEach(preset => {
+            const dot = document.createElement('div');
+            dot.className = `color-dot-opt chip-preview-${preset.key}`;
+            dot.title = preset.name;
+            if(preset.key === selectedColorKey) dot.classList.add('selected');
+            dot.onclick = () => {
+                document.querySelectorAll('.color-dot-opt').forEach(el => el.classList.remove('selected'));
+                dot.classList.add('selected');
+                selectedColorKey = preset.key;
+            };
+            grid.appendChild(dot);
+        });
+    }
+
+    function openReasonModal() { 
+        renderManagedReasons(); 
+        document.getElementById('reason-modal').style.display = 'flex'; 
+    }
+    
+    function closeReasonModal() { 
+        document.getElementById('reason-modal').style.display = 'none'; 
+        buildTodayPeriodHTML(); 
+        renderLiveColorGuide();
+        renderSeatingChart();
+    }
+
+    function renderManagedReasons() {
+        const container = document.getElementById('managed-reason-list');
+        container.innerHTML = '';
+        if(customReasons.length === 0) {
+            container.innerHTML = `<span style="font-size:0.7rem; color:#aaa;">등록된 사유가 없습니다.</span>`;
+            return;
+        }
+        customReasons.forEach((item, idx) => {
+            const chip = document.createElement('div');
+            chip.className = 'reason-chip';
+            chip.innerHTML = `
+                <span class="color-indicator-chip chip-preview-${item.color}" style="margin-right:6px;">${item.text}</span>
+                <span class="remove-btn" onclick="removeReasonItem(${idx})">×</span>
+            `;
+            container.appendChild(chip);
+        });
+    }
+
+    function addNewReasonItem() {
+        const input = document.getElementById('new-reason-input');
+        const value = input.value.trim();
+        if(!value) return;
+        if(customReasons.some(r => r.text === value)) { alert('이미 존재하는 사유 이름입니다.'); return; }
+        
+        customReasons.push({ text: value, color: selectedColorKey });
+        input.value = '';
+        localStorage.setItem('cip_custom_reasons_v2', JSON.stringify(customReasons));
+        renderManagedReasons();
+    }
+
+    function removeReasonItem(index) {
+        customReasons.splice(index, 1);
+        localStorage.setItem('cip_custom_reasons_v2', JSON.stringify(customReasons));
+        renderManagedReasons();
+    }
+</script>
+</body>
+</html>
